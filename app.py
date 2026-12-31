@@ -8,8 +8,8 @@ from billguard.synth import generate
 from billguard.schema import REQUIRED, apply_mapping
 from billguard.report import build_html_report
 
-st.set_page_config(page_title="BillGuard", layout="wide")
-st.title("BillGuard: open billing integrity screening")
+st.set_page_config(page_title="BillGuard Pro", layout="wide")
+st.title("BillGuard Pro: open billing integrity screening")
 st.caption("Flags are leads for human review, not proof of fraud. Use de-identified data only.")
 
 with st.expander("Privacy and data guidance", expanded=False):

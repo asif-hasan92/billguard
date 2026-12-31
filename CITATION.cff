@@ -1,12 +1,12 @@
 cff-version: 1.2.0
 message: "If you use this software, please cite it as below."
-title: "BillGuard: Open Billing Integrity Screening for Home Care and Medicaid Claims"
+title: "BillGuard Pro: Open Billing Integrity Screening for Home Care and Medicaid Claims"
 type: software
 authors:
   - family-names: Hasan
     given-names: Md. Asif
-version: 0.1.0
-date-released: 2026-12-10
+version: 0.1.1
+date-released: 2026-12-30
 license: MIT
 repository-code: "https://github.com/asif-hasan92/billguard"
 doi: 10.5281/zenodo.25822124
