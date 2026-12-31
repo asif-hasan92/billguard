@@ -1,4 +1,4 @@
-visit_id,caregiver_id,patient_id,clock_in,clock_out,clock_method,gps_match,billed_hours,authorized_hours,hourly_rate
-V000001,C001,P0001,2026-01-05 09:00:00,2026-01-05 13:00:00,EVV,Y,4.0,5.0,19.00
-V000002,C001,P0002,2026-01-05 14:00:00,2026-01-05 17:30:00,IVR,Y,3.5,4.0,19.00
-V000003,C002,P0003,2026-01-05 08:30:00,2026-01-05 12:30:00,MANUAL,N,6.0,5.0,19.00
+visit_id,caregiver_id,patient_id,clock_in,clock_out,billed_hours,authorized_hours,hourly_rate,clock_method,gps_match
+V000001,C001,P0001,2026-01-05 09:00,2026-01-05 13:00,4.0,5.0,19.00,EVV,Y
+V000002,C001,P0002,2026-01-05 14:00,2026-01-05 17:30,3.5,4.0,19.00,IVR,Y
+V000003,C002,P0003,2026-01-05 08:30,2026-01-05 12:30,6.0,5.0,19.00,MANUAL,N
