@@ -1,5 +1,7 @@
 # BillGuard (working name)
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25822124.svg)](https://doi.org/10.5281/zenodo.25822124)
+
 Open source screening for home care and Medicaid billing integrity. Give it visit and billing data, get a ranked list of records worth a human look, each with a plain English reason, a dollar estimate and a suggested next step.
 
 **Flags are leads, not proof of fraud.** All sample data here is synthetic.
