@@ -5,7 +5,7 @@ DISCLAIMER = ("Flags are leads for human review, not proof of fraud or wrongdoin
               "Confirm every flag against source records before taking action.")
 
 
-def build_html_report(flags: pd.DataFrame, summary: dict, title="BillGuard Screening Report", synthetic=False) -> str:
+def build_html_report(flags: pd.DataFrame, summary: dict, title="BillGuard Pro Screening Report", synthetic=False) -> str:
     esc = html.escape
     rule_counts = flags.rules.str.split(", ").explode().value_counts() if len(flags) else pd.Series(dtype=int)
     cards = "".join(f"<div class='c'><b>{esc(str(v))}</b><span>{esc(k)}</span></div>" for k, v in [
