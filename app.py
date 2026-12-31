@@ -5,7 +5,8 @@ import pandas as pd
 import streamlit as st
 from billguard import run_screening
 from billguard.synth import generate
-from billguard.schema import REQUIRED, apply_mapping, FIELD_GUIDE, template_csv
+from billguard.schema import REQUIRED, OPTIONAL, FIELD_GUIDE, HHAX_GUIDE, template_csv, hhax_template_csv
+from billguard.ingest import prepare, detect_columns
 from billguard.report import build_html_report
 
 st.set_page_config(page_title="BillGuard Pro", layout="wide")
@@ -62,43 +63,69 @@ s1.markdown("**1. Get the template**  \nDownload the CSV template below and past
 s2.markdown("**2. Upload your file**  \nChoose *Upload my CSV*. If your headers differ, you can match them on screen.")
 s3.markdown("**3. Review the report**  \nSee ranked flags, charts and suggested next steps. Download the report to share.")
 
-with st.expander("Template and field guide (start here)", expanded=True):
-    st.download_button("Download CSV template", template_csv(), "billguard_template.csv", mime="text/csv")
-    st.caption("The template has the exact column names and three fictional example rows. Delete the examples and paste your own data. Export from your EVV, IVR or billing system, then keep only these columns.")
-    st.table(pd.DataFrame(FIELD_GUIDE, columns=["Column", "What it means", "Format", "Example"]))
+with st.expander("Templates and field guide (start here)", expanded=True):
+    st.markdown("**Using HHAeXchange?** Export your visits and upload the file as it is. BillGuard recognizes HHAeXchange headers "
+                "(Visit Start Time, Visit End Time, EVV Start Time, Billed Hours, Caregiver Code, Patient ID and more). "
+                "Or download a template below.")
+    d1, d2 = st.columns(2)
+    d1.download_button("Download HHAeXchange-style template", hhax_template_csv(), "billguard_template_hhaexchange.csv", mime="text/csv")
+    d2.download_button("Download plain template", template_csv(), "billguard_template.csv", mime="text/csv")
+    st.caption("Each template has three fictional example rows. Delete them and paste your own data. Use your own codes, never names or Medicaid IDs.")
+    st.markdown("**What BillGuard needs**")
+    st.table(pd.DataFrame(FIELD_GUIDE, columns=["Column", "Needed?", "What it means", "Format", "Example"]))
+    st.markdown("**Where to find it in HHAeXchange**")
+    st.table(pd.DataFrame(HHAX_GUIDE, columns=["HHAeXchange column", "BillGuard column", "Note"]))
+    st.caption("Names follow HHAeXchange's published export and import layouts. Reports in your account may label columns slightly differently. "
+               "Anything not matched automatically can be chosen on screen. If you have no EVV method column, BillGuard works it out: "
+               "EVV when the EVV times match the visit times, IVR when only a clock-in phone number exists, otherwise MANUAL.")
 
 src = st.radio("Data source", ["Try sample data (synthetic)", "Upload my CSV"], horizontal=True)
 df = None
+raw = None
+rate = None
 if src.startswith("Try"):
     df = generate().drop(columns=["truth"])
     st.info("Using fully synthetic data with planted fraud patterns.")
 else:
-    st.caption("Use the template above, or upload your own file and match the column names.")
+    st.caption("Upload your HHAeXchange export or the template. Matching happens in your browser.")
     up = st.file_uploader("CSV file", type=["csv"])
     if up:
-        df = pd.read_csv(up)
-
-if df is not None and not src.startswith("Try"):
-    missing = [c for c in REQUIRED if c not in df.columns]
-    if missing:
-        st.warning("Some required columns were not found. Match them to your own column names:")
-        opts = [""] + list(df.columns)
-        mp = {m: st.selectbox(m, opts, key=m) for m in missing}
-        if any(not v for v in mp.values()):
+        raw = pd.read_csv(up)
+        auto = detect_columns(raw)
+        _, probe = prepare(raw)
+        if probe["hhaexchange"]:
+            st.success("HHAeXchange-style export recognized.")
+        with st.expander("Column matching (check it, change it if needed)", expanded=bool(probe["missing_required"])):
+            opts = [""] + list(raw.columns)
+            mp = {}
+            for canon in REQUIRED + OPTIONAL:
+                cur = auto.get(canon, "")
+                mp[canon] = st.selectbox(f"{canon}" + ("" if canon in REQUIRED else " (optional)"), opts,
+                                         index=opts.index(cur) if cur in opts else 0, key="m_" + canon)
+        df, info = prepare(raw, mp)
+        for n in info["notes"]:
+            st.caption("Note: " + n)
+        if info["missing_required"]:
+            st.warning("Still needed: " + ", ".join(info["missing_required"]) + ". Pick the matching columns above.")
             st.stop()
-        df = apply_mapping(df, mp)
+        if not mp.get("hourly_rate"):
+            rate = st.number_input("Typical hourly billing rate in dollars (optional, used to estimate dollars at risk)", min_value=0.0, value=0.0, step=1.0) or None
 
 if df is not None:
     try:
-        flags, s = run_screening(df)
+        flags, s = run_screening(df, default_rate=rate)
     except ValueError as e:
         st.error(str(e)); st.stop()
     c = st.columns(5)
     c[0].metric("Records screened", f"{s['records_screened']:,}")
     c[1].metric("Flagged", f"{s['records_flagged']:,}", f"{s['pct_flagged']}%")
     c[2].metric("Caregivers flagged", s["caregivers_flagged"])
-    c[3].metric("Dollars at risk", f"${s['dollars_at_risk']:,.0f}")
+    c[3].metric("Dollars at risk", f"${s['dollars_at_risk']:,.0f}" if s["dollars_estimated"] else "n/a")
     c[4].metric("Rows skipped (invalid)", s["rows_dropped_invalid"])
+    if s["skipped_checks"]:
+        st.info("Checks not run because the data had no matching column: " + ", ".join(s["skipped_checks"]))
+    if not s["dollars_estimated"]:
+        st.info("Dollar estimates need a billing rate. Enter a typical hourly rate above to see them.")
     st.subheader("Ranked flags")
     try:
         st.dataframe(flags, width="stretch", height=420)
@@ -116,6 +143,10 @@ if df is not None:
     with g2:
         st.caption("Issues found (visits per rule)")
         st.bar_chart(flags.rules.str.split(", ").explode().value_counts())
-        st.caption("Top caregiver codes by dollars at risk")
-        top = flags.groupby("caregiver_id").dollars_at_risk.sum().sort_values(ascending=False)
-        st.bar_chart(top[top > 0].head(8))
+        if s["dollars_estimated"]:
+            st.caption("Top caregiver codes by dollars at risk")
+            top = flags.groupby("caregiver_id").dollars_at_risk.sum().sort_values(ascending=False)
+            st.bar_chart(top[top > 0].head(8))
+        else:
+            st.caption("Top caregiver codes by flagged visits")
+            st.bar_chart(flags.caregiver_id.value_counts().head(8))

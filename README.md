@@ -29,14 +29,16 @@ No install and no upload. Your file is processed inside your own browser and nev
 - A shareable HTML report with charts, plus a CSV of all flags
 
 ## How to use it
-1. Open the [web app](https://asif-hasan92.github.io/billguard/) and download the **CSV template** (also in `data/billguard_template.csv`).
-2. Paste in your visit data, one row per visit. Use your own pseudonymous codes, never names or Medicaid IDs.
-3. Choose **Upload my CSV**, review the ranked flags and charts, and download the report.
+1. **Using HHAeXchange?** Export your visits and upload the file as it is. BillGuard recognizes HHAeXchange headers (Visit Start Time, Visit End Time, EVV Start Time, Billed Hours, Caregiver Code, Patient ID and more) and works out EVV, IVR or manual entry from the EVV columns.
+2. **Other system?** Download a template from the [web app](https://asif-hasan92.github.io/billguard/) (also in `data/`) and paste your data in.
+3. Use your own pseudonymous codes, never names or Medicaid IDs. Choose **Upload my CSV**, check the column matching, review the ranked flags and charts, and download the report.
 
 ### Input columns
-`visit_id, caregiver_id, patient_id, clock_in, clock_out, clock_method (EVV/IVR/MANUAL), gps_match (Y/N), billed_hours, authorized_hours, hourly_rate`
+Required: `visit_id, caregiver_id, patient_id, clock_in, clock_out, billed_hours`
 
-If your headers differ, you can match them on screen. See `docs/USER_GUIDE.md` for the full field guide.
+Optional (a check is skipped when its column is missing): `authorized_hours`, `hourly_rate` (or enter a typical rate on screen), `clock_method` (EVV/IVR/MANUAL), `gps_match` (Y/N)
+
+HHAeXchange column names follow its published export and import layouts. Any column that is not matched automatically can be chosen on screen. See `docs/USER_GUIDE.md` for the full field guide. `data/hhaexchange_style_sample.csv` is a synthetic example.
 
 ## Run it on your own computer
 ```bash
