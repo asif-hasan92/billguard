@@ -12,6 +12,43 @@ st.set_page_config(page_title="BillGuard Pro", layout="wide")
 st.title("BillGuard Pro: open billing integrity screening")
 st.caption("Flags are leads for human review, not proof of fraud. Use de-identified data only.")
 
+st.markdown("""
+**BillGuard Pro** is a free, open-source screening tool for home care agencies and Medicaid managed care plans.
+It cross-checks visit records you already have (clock-in and clock-out times, billed hours, authorizations) to find billing
+problems **before claims are paid or audited**, and explains every flag in plain language.
+""")
+w1, w2, w3 = st.columns(3)
+with w1:
+    st.markdown("##### What it checks")
+    st.markdown("""
+- Billed hours above clocked hours
+- Billed above authorization
+- Overlapping or duplicate visits
+- Impossible travel between visits
+- Excessive daily hours
+- Heavy manual time entry
+- Identical clock times, GPS mismatches
+- Statistical outliers (anomaly model)
+""")
+with w2:
+    st.markdown("##### What you get")
+    st.markdown("""
+- Every visit ranked by risk score (0 to 100)
+- High, Medium or Low review priority
+- Estimated dollars at risk
+- A plain-language reason for each flag
+- A suggested first step for the reviewer
+- A shareable report with charts, plus a CSV
+""")
+with w3:
+    st.markdown("##### Good to know")
+    st.markdown("""
+- Your data stays in your browser. Nothing is uploaded.
+- Flags are leads for human review, **not proof of fraud**.
+- No names, addresses or Medicaid IDs needed.
+- Sample data here is synthetic, so its numbers are a demo, not real-world accuracy.
+""")
+
 with st.expander("Privacy and data guidance", expanded=False):
     st.markdown("""
 - Do **not** upload names, addresses, birth dates, Medicaid IDs or diagnoses. Use your own pseudonymous IDs.
