@@ -52,7 +52,10 @@ if df is not None:
     c[3].metric("Dollars at risk", f"${s['dollars_at_risk']:,.0f}")
     c[4].metric("Rows skipped (invalid)", s["rows_dropped_invalid"])
     st.subheader("Ranked flags")
-    st.dataframe(flags, width="stretch", height=420)
+    try:
+        st.dataframe(flags, width="stretch", height=420)
+    except TypeError:
+        st.dataframe(flags, use_container_width=True, height=420)
     st.download_button("Download flagged records (CSV)", flags.to_csv(index=False), "billguard_flags.csv")
     st.download_button("Download report (HTML)", build_html_report(flags, s, synthetic=src.startswith("Try")), "billguard_report.html")
     st.subheader("Flags by rule")
