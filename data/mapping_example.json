@@ -1,0 +1,1 @@
+{"visit_id":"VisitNumber","caregiver_id":"AideID","patient_id":"ClientID","clock_in":"StartTime","clock_out":"EndTime","clock_method":"Method","gps_match":"GPS","billed_hours":"Hours","authorized_hours":"AuthHours","hourly_rate":"Rate"}
