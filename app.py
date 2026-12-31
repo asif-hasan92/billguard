@@ -5,7 +5,7 @@ import pandas as pd
 import streamlit as st
 from billguard import run_screening
 from billguard.synth import generate
-from billguard.schema import REQUIRED, apply_mapping
+from billguard.schema import REQUIRED, apply_mapping, FIELD_GUIDE, template_csv
 from billguard.report import build_html_report
 
 st.set_page_config(page_title="BillGuard Pro", layout="wide")
@@ -15,10 +15,20 @@ st.caption("Flags are leads for human review, not proof of fraud. Use de-identif
 with st.expander("Privacy and data guidance", expanded=False):
     st.markdown("""
 - Do **not** upload names, addresses, birth dates, Medicaid IDs or diagnoses. Use your own pseudonymous IDs.
-- The file is processed in memory in this session. This demo does not save uploads.
-- For real data, run this app on your own computer from the GitHub repository so nothing leaves your machine.
+- In this web version your file is processed inside your own browser. It is not sent to any server.
+- For extra assurance, run the app on your own computer from the GitHub repository.
 """)
-    st.write("Required columns:", ", ".join(REQUIRED))
+
+st.markdown("### How it works")
+s1, s2, s3 = st.columns(3)
+s1.markdown("**1. Get the template**  \nDownload the CSV template below and paste in your visit data (one row per visit).")
+s2.markdown("**2. Upload your file**  \nChoose *Upload my CSV*. If your headers differ, you can match them on screen.")
+s3.markdown("**3. Review the report**  \nSee ranked flags, charts and suggested next steps. Download the report to share.")
+
+with st.expander("Template and field guide (start here)", expanded=True):
+    st.download_button("Download CSV template", template_csv(), "billguard_template.csv", mime="text/csv")
+    st.caption("The template has the exact column names and three fictional example rows. Delete the examples and paste your own data. Export from your EVV, IVR or billing system, then keep only these columns.")
+    st.table(pd.DataFrame(FIELD_GUIDE, columns=["Column", "What it means", "Format", "Example"]))
 
 src = st.radio("Data source", ["Try sample data (synthetic)", "Upload my CSV"], horizontal=True)
 df = None
@@ -26,6 +36,7 @@ if src.startswith("Try"):
     df = generate().drop(columns=["truth"])
     st.info("Using fully synthetic data with planted fraud patterns.")
 else:
+    st.caption("Use the template above, or upload your own file and match the column names.")
     up = st.file_uploader("CSV file", type=["csv"])
     if up:
         df = pd.read_csv(up)
@@ -58,5 +69,16 @@ if df is not None:
         st.dataframe(flags, use_container_width=True, height=420)
     st.download_button("Download flagged records (CSV)", flags.to_csv(index=False), "billguard_flags.csv")
     st.download_button("Download report (HTML)", build_html_report(flags, s, synthetic=src.startswith("Try")), "billguard_report.html")
-    st.subheader("Flags by rule")
-    st.bar_chart(flags.rules.str.split(", ").explode().value_counts())
+    st.subheader("Charts")
+    g1, g2 = st.columns(2)
+    with g1:
+        st.caption("Review priority")
+        st.bar_chart(flags.priority.value_counts().reindex(["High", "Medium", "Low"]).fillna(0))
+        st.caption("Flagged visits by day")
+        st.bar_chart(pd.to_datetime(flags.clock_in).dt.date.value_counts().sort_index())
+    with g2:
+        st.caption("Issues found (visits per rule)")
+        st.bar_chart(flags.rules.str.split(", ").explode().value_counts())
+        st.caption("Top caregiver codes by dollars at risk")
+        top = flags.groupby("caregiver_id").dollars_at_risk.sum().sort_values(ascending=False)
+        st.bar_chart(top[top > 0].head(8))
