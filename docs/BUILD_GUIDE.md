@@ -1,4 +1,4 @@
-# BillGuard Light: Architecture and Build Guide
+# BillGuard Pro Light: Architecture and Build Guide
 
 ## 1. Goal
 A small, honest, verifiable open source tool that backs your papers with working code and gives media and letter writers something real to look at. Not a platform.

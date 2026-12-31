@@ -1,6 +1,6 @@
-# BillGuard User Guide (for agencies and plans)
+# BillGuard Pro User Guide (for agencies and plans)
 
-BillGuard runs **on your own computer**. Your data is not uploaded anywhere.
+BillGuard Pro runs **on your own computer**. Your data is not uploaded anywhere.
 
 ## 1. One time setup
 1. Install Python 3.10 or newer from python.org.
