@@ -87,7 +87,7 @@ def build_findings(flags, summary):
     cg = flags.groupby("caregiver_id").agg(n=("visit_id", "size"), d=("dollars_at_risk", "sum")).sort_values("d", ascending=False)
     top3 = cg.head(3)
     share = 100 * top3.d.sum() / max(flags.dollars_at_risk.sum(), 1)
-    if flags.dollars_at_risk.sum() > 0:
+    if summary.get('dollars_estimated', True) and flags.dollars_at_risk.sum() > 0:
         pts.append(f"Three caregiver codes ({', '.join(top3.index)}) account for {share:.0f}% of the estimated dollars at risk, "
                    f"which suggests a targeted review is more efficient than a broad one.")
     rc = flags.rules.str.split(", ").explode().value_counts()
@@ -130,9 +130,27 @@ def build_html_report(flags: pd.DataFrame, summary: dict, title="BillGuard Pro S
     donut = _donut([(p, int(pri.get(p, 0)), PRI[p]) for p in ["High", "Medium", "Low"]])
     rc = flags.rules.str.split(", ").explode().value_counts() if n else pd.Series(dtype=int)
     rules_chart = _hbar([(RULE_LABEL.get(k, k), int(v)) for k, v in rc.items()])
-    cg = (flags.groupby("caregiver_id").dollars_at_risk.sum().sort_values(ascending=False)) if n else pd.Series(dtype=float)
-    cg = cg[cg > 0].head(8)
-    cg_chart = _hbar([(k, float(v)) for k, v in cg.items()], color="#c0392b", fmt=lambda v: f"${v:,.0f}")
+    est = summary.get("dollars_estimated", True)
+    if est:
+        cg = (flags.groupby("caregiver_id").dollars_at_risk.sum().sort_values(ascending=False)) if n else pd.Series(dtype=float)
+        cg = cg[cg > 0].head(8)
+        cg_title = "Top caregiver codes by dollars at risk"
+        cg_chart = _hbar([(k, float(v)) for k, v in cg.items()], color="#c0392b", fmt=lambda v: f"${v:,.0f}")
+    else:
+        cg = flags.caregiver_id.value_counts().head(8) if n else pd.Series(dtype=int)
+        cg_title = "Top caregiver codes by flagged visits"
+        cg_chart = _hbar([(k, int(v)) for k, v in cg.items()], color="#c0392b")
+    skipped = summary.get("skipped_checks", [])
+    skip_note = ""
+    if skipped or not est:
+        parts = []
+        if skipped:
+            parts.append("Checks not run because the data had no matching column: " + ", ".join(RULE_LABEL.get(x, x) for x in skipped) + ".")
+        if not est:
+            parts.append("Dollar estimates are not shown because no billing rate was provided.")
+        skip_note = "<div class='note' style='border-left-color:#8a94a6;background:#f1f3f7'>" + esc(" ".join(parts)) + "</div>"
+    dollars_kpi = (f"<div class='k red'><b>${summary['dollars_at_risk']:,.0f}</b><span>Estimated dollars at risk</span></div>" if est
+                   else "<div class='k'><b>n/a</b><span>Dollars at risk (no rate given)</span></div>")
     days = pd.to_datetime(flags.clock_in).dt.strftime("%m-%d").value_counts().sort_index() if n else pd.Series(dtype=int)
     day_chart = _columns([(k, int(v)) for k, v in days.items()], width=1000, height=190)
     bins = [0, 40, 50, 60, 70, 80, 90, 101]
@@ -145,12 +163,12 @@ def build_html_report(flags: pd.DataFrame, summary: dict, title="BillGuard Pro S
             f"<div class='k'><b>{summary['records_screened']:,}</b><span>Visits screened</span></div>"
             f"<div class='k'><b>{summary['records_flagged']:,}</b><span>Flagged ({summary['pct_flagged']}%)</span></div>"
             f"<div class='k'><b>{summary['caregivers_flagged']}</b><span>Caregivers with flags</span></div>"
-            f"<div class='k red'><b>${summary['dollars_at_risk']:,.0f}</b><span>Estimated dollars at risk</span></div></div>")
+            f"{dollars_kpi}</div>")
 
     rows = "".join(
         f"<tr><td>{esc(str(r.visit_id))}</td><td>{esc(str(r.caregiver_id))}</td><td><b>{r.risk_score}</b></td>"
         f"<td><span class='p' style='background:{PRI.get(r.priority,GREY)}'>{esc(r.priority)}</span></td>"
-        f"<td>${r.dollars_at_risk:,.0f}</td><td>{esc(r.reasons)}</td><td>{esc(r.recommended_actions.split(' | ')[0])}</td></tr>"
+        f"<td>{('$' + format(r.dollars_at_risk, ',.0f')) if est else 'n/a'}</td><td>{esc(r.reasons)}</td><td>{esc(r.recommended_actions.split(' | ')[0])}</td></tr>"
         for r in flags.head(25).itertuples())
     note = "<div class='note'><b>Synthetic demonstration data.</b> Every number below comes from fake data with planted patterns. It is not real-world accuracy.</div>" if synthetic else ""
     badge = "<span class='badge'>SAMPLE DATA</span>" if synthetic else ""
@@ -158,13 +176,13 @@ def build_html_report(flags: pd.DataFrame, summary: dict, title="BillGuard Pro S
 <title>{esc(title)}</title><style>{CSS}</style></head><body>
 <header><div class='wrap'><h1>{esc(title)}{badge}</h1><p>Billing integrity screening report &middot; {summary['records_screened']:,} visits reviewed</p></div></header>
 <div class='wrap'>{note}<div class='note' style='border-left-color:{BLUE};background:#eef3fc'>{esc(DISCLAIMER)}</div>
-{kpis}
+{skip_note}{kpis}
 <div class='card'><h2>Key findings</h2><ul>{finds}</ul></div>
 <div class='grid'>
 <div class='card'><h2>Review priority</h2>{donut}</div>
 <div class='card'><h2>Risk score distribution</h2>{hist_chart}</div>
 <div class='card'><h2>Issues found (visits per rule)</h2>{rules_chart}</div>
-<div class='card'><h2>Top caregiver codes by dollars at risk</h2>{cg_chart}</div>
+<div class='card'><h2>{cg_title}</h2>{cg_chart}</div>
 </div>
 <div class='card'><h2>Flagged visits by day</h2>{day_chart}</div>
 <div class='card'><h2>Top 25 visits to review first</h2>

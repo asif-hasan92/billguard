@@ -5,9 +5,9 @@ from .anomaly import anomaly_scores
 from .recommend import priority, actions_for
 
 
-def run_screening(df: pd.DataFrame, params=None, flag_threshold=0.30):
+def run_screening(df: pd.DataFrame, params=None, flag_threshold=0.30, default_rate=None):
     """Returns (flags, summary). flags: one row per flagged visit, ranked by risk."""
-    d = validate_and_clean(df)
+    d = validate_and_clean(df, default_rate=default_rate)
     hits = run_rules(d, params)
     d["anomaly"] = anomaly_scores(d)
 
@@ -43,6 +43,8 @@ def run_screening(df: pd.DataFrame, params=None, flag_threshold=0.30):
         "pct_flagged": round(100 * len(flagged) / max(len(out), 1), 1),
         "dollars_at_risk": round(float(flagged.dollars_at_risk.sum()), 2),
         "caregivers_flagged": int(flagged.caregiver_id.nunique()),
+        "skipped_checks": list(d.attrs.get("skipped_checks", [])),
+        "dollars_estimated": bool(d.attrs.get("rate_known", True)),
     }
     cols = ["visit_id", "caregiver_id", "patient_id", "clock_in", "clock_out", "clock_method",
             "billed_hours", "clocked_hours", "authorized_hours", "risk_score", "priority", "dollars_at_risk", "rules", "reasons", "recommended_actions"]
