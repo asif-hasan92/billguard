@@ -7,7 +7,8 @@ A small, transparent, verifiable open-source tool for billing integrity screenin
 ```
 CSV upload or synthetic sample
         |
- schema.py   validate columns, parse times, compute clocked hours, drop invalid rows
+ ingest.py   match HHAeXchange and other headers to BillGuard columns, derive EVV/IVR/MANUAL from EVV columns
+ schema.py   validate columns (6 required, 4 optional), parse times, compute clocked hours, drop invalid rows
         |
  rules.py    9 explicit checks -> hits (visit, rule, weight, reason, dollars)
  anomaly.py  Isolation Forest (pure NumPy, no scikit-learn) -> anomaly score 0..1 per visit
