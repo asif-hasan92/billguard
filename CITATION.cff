@@ -7,8 +7,8 @@ type: software
 authors:
   - family-names: Hasan
     given-names: Md. Asif
-version: 0.1.1
-date-released: 2026-12-30
+version: 0.2.0
+date-released: 2026-12-31
 license: MIT
 repository-code: "https://github.com/asif-hasan92/billguard"
 doi: 10.5281/zenodo.25822123
